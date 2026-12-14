@@ -20,6 +20,12 @@ python -m venv .venv
 
 **Checkpoint.** Recreate the same IDs in a second run and verify that the three groups drawn from the training split do not overlap. Explain which group can affect training and which one measures final performance. [GSM8K dataset](https://huggingface.co/datasets/openai/gsm8k)
 
+```powershell
+.\.venv\Scripts\python.exe src/prepare_dataset.py
+```
+
+The command writes `data/processed/gsm8k-splits.json` and saves the inspected rows in `runs/phase-02/training-preview.json`. Run with `--splits-only` to regenerate the split manifest offline. If the download fails, save the [pinned training file](https://huggingface.co/datasets/openai/gsm8k/blob/740312add88f781978c0658806c59bc2815b9866/main/train-00000-of-00001.parquet) locally and pass its path with `--train-file`. The loader verifies its SHA-256 before reading it.
+
 ## 3. Generate first answers and score them
 
 **Build.** Load Qwen2.5-0.5B-Instruct and generate answers for five validation questions. Ask for explicit calculation lines and a final numeric answer. Write a scorer that extracts the final number, normalizes equivalent numeric forms, and counts malformed answers separately. Save the raw outputs and reuse the same base drafts in later phases.
