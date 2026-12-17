@@ -1,5 +1,6 @@
 import pytest
 
+from src import prepare_dataset
 from src.prepare_dataset import make_manifest, parse_reference
 
 
@@ -30,3 +31,12 @@ def test_split_manifest_is_reproducible_and_keeps_training_groups_disjoint():
         assert all(0 <= index < manifest["source_rows"][official] for _, index in ids)
         assert seen.isdisjoint(ids)
         seen.update(ids)
+
+
+def test_local_training_file_takes_precedence_over_download(tmp_path, monkeypatch):
+    cached = tmp_path / "gsm8k-main-train.parquet"
+    cached.touch()
+    monkeypatch.setattr(prepare_dataset, "LOCAL_TRAIN_FILE", cached)
+    assert prepare_dataset.resolve_training_file(None) == cached
+    explicit = tmp_path / "downloaded.parquet"
+    assert prepare_dataset.resolve_training_file(explicit) == explicit

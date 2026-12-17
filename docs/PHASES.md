@@ -24,7 +24,17 @@ python -m venv .venv
 .\.venv\Scripts\python.exe src/prepare_dataset.py
 ```
 
-The command writes `data/processed/gsm8k-splits.json` and saves the inspected rows in `runs/phase-02/training-preview.json`. Run with `--splits-only` to regenerate the split manifest offline. If the download fails, save the [pinned training file](https://huggingface.co/datasets/openai/gsm8k/blob/740312add88f781978c0658806c59bc2815b9866/main/train-00000-of-00001.parquet) locally and pass its path with `--train-file`. The loader verifies its SHA-256 before reading it.
+The command writes `data/processed/gsm8k-splits.json` and saves the inspected rows in `runs/phase-02/training-preview.json`. Run with `--splits-only` to regenerate the split manifest offline. If the workspace cannot download the data, save the [pinned training file](https://huggingface.co/datasets/openai/gsm8k/resolve/740312add88f781978c0658806c59bc2815b9866/main/train-00000-of-00001.parquet) as `data/raw/gsm8k-main-train.parquet` and rerun the same command. The loader checks the file's SHA-256 before reading it.
+
+The first five answers in the official training source were checked by hand. The local preview should reproduce these values. [OpenAI training data](https://raw.githubusercontent.com/openai/grade-school-math/master/grade_school_math/data/train.jsonl)
+
+| Row | Calculation | Final answer |
+| --- | --- | ---: |
+| `train:0` | `48 + 48 / 2` | 72 |
+| `train:1` | `12 / 60 * 50` | 10 |
+| `train:2` | `100 - 50 - 15 - 2 * 15` | 5 |
+| `train:3` | `(120 - 12 - 2 * 12) / 2` | 42 |
+| `train:4` | `3 * 2 * 2 * 52` | 624 |
 
 ## 3. Generate first answers and score them
 

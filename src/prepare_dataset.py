@@ -17,6 +17,7 @@ SEED = 42
 TRAIN_SIZE = 7473
 TEST_SIZE = 1319
 ROOT = Path(__file__).resolve().parents[1]
+LOCAL_TRAIN_FILE = ROOT / "data" / "raw" / "gsm8k-main-train.parquet"
 FINAL_NUMBER = re.compile(r"[+-]?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?")
 
 
@@ -65,6 +66,14 @@ def download_training_file():
     ))
 
 
+def resolve_training_file(explicit_path):
+    if explicit_path is not None:
+        return explicit_path
+    if LOCAL_TRAIN_FILE.is_file():
+        return LOCAL_TRAIN_FILE
+    return download_training_file()
+
+
 def inspect_training_file(path):
     import pyarrow.parquet as parquet
 
@@ -94,10 +103,11 @@ def main():
     if args.splits_only:
         return 0
     try:
-        preview = inspect_training_file(args.train_file or download_training_file())
+        preview = inspect_training_file(resolve_training_file(args.train_file))
     except (OSError, ValueError) as error:
         print(f"Could not inspect the training data: {error}", file=sys.stderr)
-        print(f"Download {DOWNLOAD_URL} and rerun with --train-file <path>.", file=sys.stderr)
+        print(f"Download {DOWNLOAD_URL} and save it as data/raw/{LOCAL_TRAIN_FILE.name}.",
+              file=sys.stderr)
         return 1
     save_json(ROOT / "runs" / "phase-02" / "training-preview.json", preview)
     for example in preview:
