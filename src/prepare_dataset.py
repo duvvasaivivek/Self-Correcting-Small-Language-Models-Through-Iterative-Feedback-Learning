@@ -54,7 +54,9 @@ def make_manifest():
 
 def save_json(path, content):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(content, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(content, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    temporary.replace(path)
 
 
 def download_training_file():
@@ -74,7 +76,7 @@ def resolve_training_file(explicit_path):
     return download_training_file()
 
 
-def inspect_training_file(path):
+def read_training_rows(path, indices):
     import pyarrow.parquet as parquet
 
     if hashlib.sha256(path.read_bytes()).hexdigest() != TRAIN_SHA256:
@@ -82,10 +84,10 @@ def inspect_training_file(path):
     with parquet.ParquetFile(path) as table:
         if table.metadata.num_rows != TRAIN_SIZE:
             raise ValueError(f"Expected {TRAIN_SIZE} training rows.")
-        rows = next(table.iter_batches(batch_size=5, columns=["question", "answer"])).to_pylist()
+        rows = table.read(columns=["question", "answer"]).take(list(indices)).to_pylist()
     return [
         {"id": f"train:{index}", "question": row["question"], **parse_reference(row["answer"])}
-        for index, row in enumerate(rows)
+        for index, row in zip(indices, rows, strict=True)
     ]
 
 
@@ -103,7 +105,7 @@ def main():
     if args.splits_only:
         return 0
     try:
-        preview = inspect_training_file(resolve_training_file(args.train_file))
+        preview = read_training_rows(resolve_training_file(args.train_file), range(5))
     except (OSError, ValueError) as error:
         print(f"Could not inspect the training data: {error}", file=sys.stderr)
         print(f"Download {DOWNLOAD_URL} and save it as data/raw/{LOCAL_TRAIN_FILE.name}.",

@@ -1,3 +1,5 @@
+import hashlib
+
 import pytest
 
 from src import prepare_dataset
@@ -40,3 +42,21 @@ def test_local_training_file_takes_precedence_over_download(tmp_path, monkeypatc
     assert prepare_dataset.resolve_training_file(None) == cached
     explicit = tmp_path / "downloaded.parquet"
     assert prepare_dataset.resolve_training_file(explicit) == explicit
+
+
+def test_verified_training_reader_preserves_requested_row_order(tmp_path, monkeypatch):
+    import pyarrow as arrow
+    import pyarrow.parquet as parquet
+
+    file = tmp_path / "train.parquet"
+    parquet.write_table(arrow.table({
+        "question": ["Question A", "Question B", "Question C"],
+        "answer": ["Reasoning\n#### 10", "Reasoning\n#### 20", "Reasoning\n#### 30"],
+    }), file)
+    monkeypatch.setattr(prepare_dataset, "TRAIN_SHA256", hashlib.sha256(file.read_bytes()).hexdigest())
+    monkeypatch.setattr(prepare_dataset, "TRAIN_SIZE", 3)
+    rows = prepare_dataset.read_training_rows(file, [2, 0])
+    assert [(row["id"], row["final_answer"]) for row in rows] == [("train:2", "30"), ("train:0", "10")]
+    monkeypatch.setattr(prepare_dataset, "TRAIN_SHA256", "invalid")
+    with pytest.raises(ValueError, match="SHA-256"):
+        prepare_dataset.read_training_rows(file, [2, 0])
