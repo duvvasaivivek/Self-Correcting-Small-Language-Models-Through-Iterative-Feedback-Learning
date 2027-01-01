@@ -42,6 +42,13 @@ The first five answers in the official training source were checked by hand. The
 
 **Checkpoint.** Manually score all five answers and compare your scores with the script. Run all 200 validation rows after they agree. Record both accuracy and the number of answers the scorer could not parse. [Qwen model card](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct)
 
+```powershell
+.\.venv\Scripts\python.exe -m src.run_baseline --limit 5
+.\.venv\Scripts\python.exe -m src.run_baseline --limit 200
+```
+
+Review the first command's five draft and reference pairs before running the second command. Both commands use the pinned Phase 2 data and save raw answers to `runs/phase-03/drafts.json`. The 200-question run reuses the five pilot drafts. Each run writes a separate metrics file with exact numeric accuracy and the malformed count.
+
 ## 4. Check arithmetic and measure revision
 
 **Build.** Start with multiplication and add other operations once your first checker works. Give it only the model's draft. Try an incorrect equation, a correct equation, a malformed equation, and a correct equation that uses the wrong quantity from the question. Have the model revise the same base drafts once with a generic review prompt and once with checker feedback.
